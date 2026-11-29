@@ -9,8 +9,20 @@ import {
 import { DEFAULT_AVATAR } from '../api.js';
 
 const TODAY = new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const money = (value) => `$${Number(value || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+const compactMoney = (value) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 }).format(value);
+
+const ORDER_STATUSES = [
+  { name: 'Pending', color: '#f59e0b' },
+  { name: 'Processing', color: '#3b82f6' },
+  { name: 'Shipped', color: '#8b5cf6' },
+  { name: 'Delivered', color: '#16a34a' },
+  { name: 'Cancelled', color: '#ef4444' },
+  { name: 'Other', color: '#94a3b8' },
+];
 
 const changePercent = (current, previous) =>
   previous ? (((current - previous) / previous) * 100).toFixed(1) : '0.0';
@@ -28,7 +40,34 @@ export default function DashboardPage({ products, orders, users }) {
 
   const [olderOrders, newerOrders] = splitOldNew(orders);
   const [olderUsers, newerUsers] = splitOldNew(users);
-  const sumAmounts = (list) => list.reduce((total, order) => total + (Number(order.totalAmount) || 0), 0);
+  const sumAmounts = (list) =>
+    list.reduce(
+      (total, order) => total + (order.status === 'Cancelled' ? 0 : Number(order.totalAmount) || 0),
+      0,
+    );
+
+  const currentYear = new Date().getFullYear();
+  const salesByYear = (year) => {
+    const totals = Array(12).fill(0);
+    orders.forEach((order) => {
+      const date = new Date(order.createdAt);
+      if (!Number.isNaN(date.getTime()) && date.getFullYear() === year && order.status !== 'Cancelled') {
+        totals[date.getMonth()] += Number(order.totalAmount) || 0;
+      }
+    });
+    return totals;
+  };
+  const thisYearSales = salesByYear(currentYear);
+  const lastYearSales = salesByYear(currentYear - 1);
+  const chartMax = Math.max(0, ...thisYearSales, ...lastYearSales);
+  const salesPath = (values) =>
+    values
+      .map((value, index) => {
+        const x = 50 + (index * 660) / 11;
+        const y = 158 - (value / (chartMax || 1)) * 124;
+        return `${index === 0 ? 'M' : 'L'}${x} ${y}`;
+      })
+      .join(' ');
 
   const stats = [
     {
@@ -57,12 +96,25 @@ export default function DashboardPage({ products, orders, users }) {
     },
   ];
 
-  const delivered = orders.filter((order) => order.status === 'Delivered').length;
-  const deliveredPercent = orders.length ? Math.round((delivered / orders.length) * 100) : 0;
-  const orderChannels = [
-    { name: 'Delivered', value: deliveredPercent, color: 'bg-[#303236]' },
-    { name: 'In progress', value: orders.length ? 100 - deliveredPercent : 0, color: 'bg-[#d9dce0]' },
-  ];
+  const orderStatusCounts = ORDER_STATUSES.map((status) => ({
+    ...status,
+    count: orders.filter((order) =>
+      status.name === 'Other'
+        ? !ORDER_STATUSES.slice(0, -1).some((knownStatus) => knownStatus.name === order.status)
+        : order.status === status.name,
+    ).length,
+  }));
+  let chartOffset = 0;
+  const chartSegments = orderStatusCounts
+    .filter((status) => status.count > 0)
+    .map((status) => {
+      const start = chartOffset;
+      chartOffset += (status.count / orders.length) * 100;
+      return `${status.color} ${start}% ${chartOffset}%`;
+    });
+  const orderChartBackground = orders.length
+    ? `conic-gradient(${chartSegments.join(', ')})`
+    : 'conic-gradient(#e2e8f0 0% 100%)';
 
   const recentOrders = [...orders]
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
@@ -119,13 +171,13 @@ export default function DashboardPage({ products, orders, users }) {
             <div className="flex items-center gap-3 text-xs text-slate-500">
               <span className="flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                Last year
+                {currentYear - 1}
               </span>
               <span className="flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
-                This year
+                {currentYear}
               </span>
-              <span className="rounded-md bg-slate-100 px-2.5 py-1 font-medium">1Y</span>
+              <span className="rounded-md bg-slate-100 px-2.5 py-1 font-medium">2Y</span>
             </div>
           </div>
           <div className="h-[230px] w-full">
@@ -139,31 +191,26 @@ export default function DashboardPage({ products, orders, users }) {
               {[34, 74, 114, 154].map((y) => (
                 <line key={y} x1="48" y1={y} x2="710" y2={y} stroke="#edf0f2" strokeDasharray="3 4" />
               ))}
-              {[
-                { label: '$30k', y: 38 },
-                { label: '$20k', y: 78 },
-                { label: '$10k', y: 118 },
-                { label: '$0', y: 158 },
-              ].map((tick) => (
-                <text key={tick.label} x="2" y={tick.y} fill="#8a959d" fontSize="10">
-                  {tick.label}
+              {[chartMax, (chartMax * 2) / 3, chartMax / 3, 0].map((value, index) => (
+                <text key={index} x="2" y={38 + index * 40} fill="#8a959d" fontSize="10">
+                  {compactMoney(value)}
                 </text>
               ))}
               <path
-                d="M50 114 C72 116 82 110 107 111 S143 130 164 129 S199 89 220 65 S255 60 276 68 S310 89 331 76 S365 56 386 61 S421 95 442 85 S476 54 497 55 S532 71 553 67 S587 45 608 49 S642 62 663 57 S694 50 710 47"
+                d={salesPath(lastYearSales)}
                 fill="none"
                 stroke="#6258ff"
                 strokeWidth="2"
                 vectorEffect="non-scaling-stroke"
               />
               <path
-                d="M50 112 C72 109 82 118 107 121 S143 98 164 117 S199 145 220 138 S255 83 276 81 S310 103 331 98 S365 73 386 79 S421 115 442 123 S476 142 497 134 S532 93 553 98 S587 127 608 133 S642 126 663 121 S694 116 710 115"
+                d={salesPath(thisYearSales)}
                 fill="none"
                 stroke="#16a34a"
                 strokeWidth="2"
                 vectorEffect="non-scaling-stroke"
               />
-              {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map(
+              {MONTHS.map(
                 (month, index) => (
                   <text
                     key={month}
@@ -179,7 +226,7 @@ export default function DashboardPage({ products, orders, users }) {
               )}
             </svg>
           </div>
-          <p className="mt-1 text-xs text-slate-400">Illustrative data</p>
+          <p className="mt-1 text-xs text-slate-400">Monthly sales from all orders; cancelled orders excluded.</p>
         </div>
 
         <div className="surface-card p-5">
@@ -187,43 +234,25 @@ export default function DashboardPage({ products, orders, users }) {
             <h2 className="section-heading">Order Report</h2>
             <p className="mt-1 text-xs text-slate-400">Delivery status from orders</p>
           </div>
-          <div className="flex min-h-[230px] items-center justify-center gap-4">
+          <div className="flex min-h-[230px] items-center justify-center">
             <div className="relative h-40 w-40 shrink-0">
-              <svg
-                viewBox="0 0 160 160"
+              <div
                 role="img"
-                  aria-label={`Order report: ${deliveredPercent} percent delivered`}
-                className="h-full w-full -rotate-90"
-              >
-                <circle cx="80" cy="80" r="52" fill="none" stroke="#d9dce0" strokeWidth="17" />
-                <circle
-                  cx="80"
-                  cy="80"
-                  r="52"
-                  fill="none"
-                  stroke="#303236"
-                  strokeWidth="17"
-                  strokeDasharray={`${2 * Math.PI * 52 * (deliveredPercent / 100)} ${2 * Math.PI * 52 * (1 - deliveredPercent / 100)}`}
-                />
-              </svg>
+                aria-label={`Order report: ${orders.length} total orders`}
+                className="absolute inset-0 rounded-full"
+                style={{
+                  background: orderChartBackground,
+                  mask: 'radial-gradient(farthest-side, transparent 66%, #000 67%)',
+                  WebkitMask: 'radial-gradient(farthest-side, transparent 66%, #000 67%)',
+                }}
+              />
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-xl font-bold text-slate-800">{orders.length.toLocaleString()}</span>
                 <span className="text-xs text-slate-400">total orders</span>
               </div>
             </div>
-            <div className="space-y-4 text-xs">
-              {orderChannels.map((channel) => (
-                <div key={channel.name}>
-                  <p className="flex items-center gap-1.5 text-slate-600">
-                    <span className={`h-1.5 w-1.5 rounded-full ${channel.color}`} />
-                    {channel.name}
-                  </p>
-                  <p className="ml-3 text-sm font-bold text-slate-800">{channel.value}%</p>
-                </div>
-              ))}
-            </div>
           </div>
-          <p className="text-xs text-slate-400">Live from the orders API</p>
+          <p className="text-xs text-slate-400">Order status distribution from the API.</p>
         </div>
       </section>
 
