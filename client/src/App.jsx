@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Dashboard from './pages/Dashboard.jsx';
 import InventoryReportPage from './pages/InventoryReport.jsx';
 import ProductPage from './pages/Product.jsx';
@@ -19,6 +19,7 @@ import {
 function App() {
   const [activePage, setActivePage] = useState('dashboard');
   const [products, setProducts] = useState([]);
+  const [currentTime] = useState(() => Date.now());
   const [brands, setBrands] = useState([]);
   const [categories, setCategories] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -28,6 +29,36 @@ function App() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [saving, setSaving] = useState(false);
+
+  const productsWithSales = useMemo(() => {
+    const salesByProduct = new Map();
+    const thirtyDaysAgo = currentTime - 30 * 24 * 60 * 60 * 1000;
+
+    orders.forEach((order) => {
+      if (order.status === 'Cancelled') return;
+
+      const orderTime = new Date(order.createdAt).getTime();
+      order.items?.forEach((item) => {
+        const productId = item.product?._id || item.product?.id || item.product;
+        const quantity = Number(item.quantity);
+        if (!productId || !Number.isFinite(quantity) || quantity <= 0) return;
+
+        const id = String(productId);
+        const productSales = salesByProduct.get(id) || { sold: 0, unitsSoldLast30Days: 0 };
+        productSales.sold += quantity;
+        if (!Number.isNaN(orderTime) && orderTime >= thirtyDaysAgo) {
+          productSales.unitsSoldLast30Days += quantity;
+        }
+        salesByProduct.set(id, productSales);
+      });
+    });
+
+    return products.map((product) => ({
+      ...product,
+      sold: salesByProduct.get(String(product.id))?.sold || 0,
+      unitsSoldLast30Days: salesByProduct.get(String(product.id))?.unitsSoldLast30Days || 0,
+    }));
+  }, [currentTime, orders, products]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -134,11 +165,11 @@ function App() {
         {loading ? (
           <div className="grid h-[60vh] place-items-center text-sm text-slate-500">Loading data from the API…</div>
         ) : activePage === 'products' ? (
-          <ProductPage products={products} onAddProduct={openAddForm} onEditProduct={openEditForm} />
+          <ProductPage products={productsWithSales} onAddProduct={openAddForm} onEditProduct={openEditForm} />
         ) : activePage === 'inventory-report' ? (
-          <InventoryReportPage products={products} onDeleteProducts={handleDeleteProducts} />
+          <InventoryReportPage products={productsWithSales} onDeleteProducts={handleDeleteProducts} />
         ) : (
-          <Dashboard products={products} orders={orders} users={users} />
+          <Dashboard products={productsWithSales} orders={orders} users={users} currentTime={currentTime} />
         )}
       </div>
       {formOpen && (
