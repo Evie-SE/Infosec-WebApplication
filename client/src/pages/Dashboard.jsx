@@ -16,12 +16,10 @@ const compactMoney = (value) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 }).format(value);
 
 const ORDER_STATUSES = [
-  { name: 'Pending', color: '#f59e0b' },
-  { name: 'Processing', color: '#3b82f6' },
+  { name: 'Pending', color: '#1B3C53' },
+  { name: 'Processing', color: '#234C6A' },
   { name: 'Shipped', color: '#8b5cf6' },
-  { name: 'Delivered', color: '#16a34a' },
-  { name: 'Cancelled', color: '#ef4444' },
-  { name: 'Other', color: '#94a3b8' },
+  { name: 'Delivered', color: '#456882' },
 ];
 
 const changePercent = (current, previous) =>
@@ -35,7 +33,7 @@ const splitOldNew = (items) => {
   return [sorted.slice(0, midpoint), sorted.slice(midpoint)];
 };
 
-export default function DashboardPage({ products, orders, users }) {
+export default function DashboardPage({ products, orders, users, currentTime }) {
   const [salesPeriod, setSalesPeriod] = useState('1 week');
 
   const [olderOrders, newerOrders] = splitOldNew(orders);
@@ -129,7 +127,26 @@ export default function DashboardPage({ products, orders, users }) {
       status: order.status || 'Pending',
     }));
 
-  const topProducts = [...products].sort((a, b) => b.sold - a.sold).slice(0, 7);
+  const periodDays = { '1 week': 7, '1 month': 30, '1 year': 365 }[salesPeriod];
+  const periodStart = currentTime - periodDays * 24 * 60 * 60 * 1000;
+  const salesByProduct = new Map();
+  orders.forEach((order) => {
+    const orderTime = new Date(order.createdAt).getTime();
+    if (order.status === 'Cancelled' || Number.isNaN(orderTime) || orderTime < periodStart) return;
+
+    order.items?.forEach((item) => {
+      const productId = item.product?._id || item.product?.id || item.product;
+      const quantity = Number(item.quantity);
+      if (!productId || !Number.isFinite(quantity) || quantity <= 0) return;
+      const id = String(productId);
+      salesByProduct.set(id, (salesByProduct.get(id) || 0) + quantity);
+    });
+  });
+  const topProducts = products
+    .map((product) => ({ ...product, soldInPeriod: salesByProduct.get(String(product.id)) || 0 }))
+    .filter((product) => product.soldInPeriod > 0)
+    .sort((a, b) => b.soldInPeriod - a.soldInPeriod || b.sold - a.sold)
+    .slice(0, 7);
 
   return (
     <div className="min-h-full bg-slate-50/50 p-4 font-sans text-slate-800 sm:p-8">
@@ -359,7 +376,7 @@ export default function DashboardPage({ products, orders, users }) {
               <tr className="border-b border-slate-200 text-xs font-medium text-slate-700">
                 <th scope="col" className="py-2 font-medium">Product</th>
                 <th scope="col" className="w-28 py-2 text-left font-medium">Trend</th>
-                <th scope="col" className="w-20 py-2 text-right font-medium">Sale</th>
+                <th scope="col" className="w-20 py-2 text-right font-medium">Sold ({salesPeriod})</th>
               </tr>
             </thead>
             <tbody className="text-sm text-slate-800">
@@ -380,7 +397,7 @@ export default function DashboardPage({ products, orders, users }) {
                     <td className={`py-2 font-medium ${trend === 'Up' ? 'text-emerald-600' : 'text-red-600'}`}>
                       {trend}
                     </td>
-                    <td className="py-2 text-right font-semibold">{product.sold}</td>
+                    <td className="py-2 text-right font-semibold">{product.soldInPeriod}</td>
                   </tr>
                 );
               })}
