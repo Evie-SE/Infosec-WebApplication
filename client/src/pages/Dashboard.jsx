@@ -123,8 +123,12 @@ export default function DashboardPage({ products, orders, users }) {
       orderNumber: String(order._id || '').slice(-8),
       date: order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-US') : '—',
       product: order.items?.[0]?.product?.name || `${order.items?.length || 0} items`,
-      customerName: order.customer?.username || order.customer?.email || 'Unknown customer',
-      avatar: DEFAULT_AVATAR,
+      customerName:
+        order.customer?.profile?.displayName ||
+        order.customer?.username ||
+        order.customer?.email ||
+        'Unknown customer',
+      avatar: order.customer?.profile?.avatarUrl || DEFAULT_AVATAR,
       totalAmount: money(order.totalAmount),
       status: order.status || 'Pending',
     }));

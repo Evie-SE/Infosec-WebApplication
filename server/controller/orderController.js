@@ -8,7 +8,7 @@ export const createOrder = async (req, res) => {
     
     // Populate customer and product details for the response
     const populatedOrder = await Order.findById(savedOrder._id)
-      .populate("customer", "username email")
+      .populate("customer", "username email profile")
       .populate("items.product", "name price");
 
     res.status(201).json(populatedOrder);
@@ -21,7 +21,7 @@ export const createOrder = async (req, res) => {
 export const getAllOrders = async (req, res) => {
   try {
     const orders = await Order.find()
-      .populate("customer", "username email")
+      .populate("customer", "username email profile")
       .populate("items.product", "name price category");
       
     if (!orders || orders.length === 0) {

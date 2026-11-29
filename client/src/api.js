@@ -44,6 +44,7 @@ export function normalizeProduct(product) {
   const category = typeof product.category === 'string' ? product.category : product.category?.name;
   const price = Number(product.price) || 0;
   const imageUrl = typeof product.imageUrl === 'string' ? product.imageUrl.trim() : '';
+  const poster = product.postedBy && typeof product.postedBy === 'object' ? product.postedBy : null;
   const images = imageUrl
     ? [{ label: 'Product image', src: imageUrl }]
     : (product.images || []).map((image) =>
@@ -67,8 +68,8 @@ export function normalizeProduct(product) {
     unitsSoldLast30Days: Number(product.unitsSoldLast30Days) || 0,
     incoming: Number(product.incoming) || 0,
     images: images.length ? images : [{ label: 'Product image', src: fallbackImage }],
-    avatar: product.avatar || DEFAULT_AVATAR,
-    seller: product.seller || 'Unknown',
+    avatar: poster?.profile?.avatarUrl || poster?.avatarUrl || DEFAULT_AVATAR,
+    seller: poster?.profile?.displayName || poster?.username || 'Unassigned',
     color: product.color || 'bg-slate-400',
     sizes: product.sizes || [],
   };

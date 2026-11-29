@@ -3,9 +3,6 @@ import {
   LayoutGrid,
   BookOpen,
   FileText,
-  Settings,
-  Globe,
-  LogOut,
   ChevronRight,
   PanelLeftClose
 } from 'lucide-react';
@@ -16,10 +13,6 @@ const primaryNav = [
   { id: 'inventory-report', label: 'Inventory Report', icon: FileText, hasChevron: true },
 ];
 
-const secondaryNav = [
-  { id: 'settings', label: 'Settings', icon: Settings, hasChevron: true },
-  { id: 'website-settings', label: 'Website Settings', icon: Globe, hasChevron: true },
-];
 
 export default function Sidebar({ initialActiveItem = 'dashboard', onChange }) {
   const [activeItem, setActiveItem] = useState(initialActiveItem);
@@ -85,46 +78,7 @@ export default function Sidebar({ initialActiveItem = 'dashboard', onChange }) {
           </nav>
         </div>
 
-        {/* Bottom Section: Settings & Logout */}
-        <div className="space-y-1">
-          {secondaryNav.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeItem === item.id;
-
-            return (
-              <button
-                key={item.id}
-                onClick={() => handleItemClick(item.id)}
-                className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <Icon className={`w-4 h-4 stroke-[1.75] ${isActive ? 'text-white' : 'text-slate-400'}`} />
-                  <span>{item.label}</span>
-                </div>
-                {item.hasChevron && (
-                  <ChevronRight
-                    className={`w-4 h-4 stroke-[1.75] ${
-                      isActive ? 'text-white' : 'text-slate-300'
-                    }`}
-                  />
-                )}
-              </button>
-            );
-          })}
-
-          {/* Logout Link */}
-          <button
-            onClick={() => console.log('Logout clicked')}
-            className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:text-red-500 hover:bg-red-50 transition-colors"
-          >
-            <LogOut className="w-4 h-4 stroke-[1.75] text-slate-400" />
-            <span>Logout</span>
-          </button>
-        </div>
+       
       </aside>
     </div>
   );
