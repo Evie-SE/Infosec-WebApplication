@@ -26,21 +26,16 @@ export default function Sidebar({ initialActiveItem = 'dashboard', onChange }) {
     <div className="h-full shrink-0 bg-slate-100">
       <aside className="flex h-full w-64 flex-col justify-between border-r border-slate-200 bg-white p-4 text-slate-400 shadow-sm select-none font-sans">
         {/* Top Header & Main Navigation */}
-        <div className="space-y-6">
+        <div className="space-y-0">
           {/* Brand Header */}
-          <div className="flex items-center justify-between px-2 pt-1">
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 flex items-center justify-center">
-                <div className="w-6 h-6 rotate-45 border-2 border-slate-900 rounded-sm flex items-center justify-center">
-                  <div className="w-2 h-2 bg-slate-900 rounded-sm" />
-                </div>
-              </div>
-              <span className="font-bold text-slate-800 text-lg tracking-tight">
-                Inventory
-              </span>
-            </div>
+          <div className="relative flex items-center pt-1">
+            <img
+              src="/shoes-store-logo.png"
+              alt="Shoes Store"
+              className="mb-5 h-[40px] w-[150px] object-contain"
+            />
 
-            <button className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-md">
+            <button className="absolute right-0 top-1 text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-md">
               <PanelLeftClose className="w-5 h-5 stroke-[1.75]" />
             </button>
           </div>
