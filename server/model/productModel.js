@@ -23,6 +23,19 @@ const productSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  sizes: [
+    {
+      _id: false,
+      size: {
+        type: Number,
+        required: true
+      },
+      stock: {
+        type: Number,
+        default: 0
+      }
+    }
+  ],
   imageUrl: {
     type: String,
     trim: true

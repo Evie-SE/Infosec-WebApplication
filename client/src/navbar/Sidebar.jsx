@@ -21,7 +21,7 @@ const secondaryNav = [
   { id: 'website-settings', label: 'Website Settings', icon: Globe, hasChevron: true },
 ];
 
-export default function Sidebar({ initialActiveItem = 'dashboard', onChange }) {
+export default function Sidebar({ initialActiveItem = 'dashboard', onChange, onLogout }) {
   const [activeItem, setActiveItem] = useState(initialActiveItem);
 
   const handleItemClick = (itemId) => {
@@ -113,7 +113,7 @@ export default function Sidebar({ initialActiveItem = 'dashboard', onChange }) {
 
           {/* Logout Link */}
           <button
-            onClick={() => console.log('Logout clicked')}
+            onClick={onLogout}
             className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-slate-600 hover:text-red-500 hover:bg-red-50 transition-colors"
           >
             <LogOut className="w-4 h-4 stroke-[1.75] text-slate-400" />
