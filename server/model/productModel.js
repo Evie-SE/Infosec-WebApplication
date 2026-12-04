@@ -39,6 +39,10 @@ const productSchema = new mongoose.Schema({
   imageUrl: {
     type: String,
     trim: true
+  },
+  postedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User"
   }
 }, { timestamps: true });
 
