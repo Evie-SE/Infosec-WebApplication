@@ -181,7 +181,13 @@ function App() {
         ) : activePage === 'inventory-report' ? (
           <InventoryReportPage products={productsWithSales} onDeleteProducts={handleDeleteProducts} />
         ) : (
-          <Dashboard products={productsWithSales} orders={orders} users={users} currentTime={currentTime} />
+          <Dashboard
+            products={productsWithSales}
+            orders={orders}
+            users={users}
+            currentTime={currentTime}
+            onViewProducts={() => setActivePage('products')}
+          />
         )}
       </div>
       {formOpen && (

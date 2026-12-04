@@ -110,9 +110,15 @@ export default function ProductPage({ products, onAddProduct, onEditProduct }) {
 
   const filteredProducts = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
+<<<<<<< HEAD
     const result = availableProducts.filter((product) => {
       const matchesSearch = `${product.name} ${product.brand} Sneakers`.toLowerCase().includes(query);
       return matchesSearch && (!category || category === 'Sneakers') && (!brand || product.brand === brand);
+=======
+    const result = products.filter((product) => {
+      const matchesSearch = `${product.name} ${product.brand} ${product.category}`.toLowerCase().includes(query);
+      return matchesSearch && (!category || product.category === category) && (!brand || product.brand === brand);
+>>>>>>> 9f4e3e7 (refactor)
     });
 
     if (sortOrder === 'Popular') return [...result].sort((a, b) => b.sold - a.sold);
@@ -164,7 +170,12 @@ export default function ProductPage({ products, onAddProduct, onEditProduct }) {
             />
           </label>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <FilterSelect label="Category" value={category} options={['Sneakers']} onChange={setCategory} />
+            <FilterSelect
+              label="Category"
+              value={category}
+              options={[...new Set(products.map((product) => product.category).filter(Boolean))]}
+              onChange={setCategory}
+            />
             <FilterSelect
               label="Brand"
               value={brand}
