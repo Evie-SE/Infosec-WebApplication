@@ -96,12 +96,33 @@ export default function ProductDetails({ product, onClose, onEdit }) {
                 <p className="mt-1 text-2xl font-semibold leading-8 text-slate-800">{product.stock} units</p>
               </div>
             </div>
-            {product.sizes?.length > 0 && (
-              <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-slate-100/80 px-3 py-3 text-center text-sm text-slate-600 sm:grid-cols-4">
-                {product.sizes.map(({ size, stock }) => (
-                  <span key={size}>US {size} · {stock}</span>
-                ))}
+          </section>
+
+          <section aria-labelledby="product-size-stock-heading">
+            <h3 id="product-size-stock-heading" className="text-base font-semibold text-slate-800">
+              Stock by size
+            </h3>
+            {product.sizes?.length > 0 ? (
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {product.sizes.map(({ size, stock }) => {
+                  const inStockForSize = Number(stock) > 0;
+                  return (
+                    <div
+                      key={size}
+                      className="rounded-xl bg-white/80 px-3 py-2.5 text-center shadow-sm shadow-slate-900/5"
+                    >
+                      <p className="text-sm font-semibold text-slate-700">US {size}</p>
+                      <p className={`mt-0.5 text-xs ${inStockForSize ? 'text-slate-500' : 'text-rose-600'}`}>
+                        {inStockForSize ? `${stock} in stock` : 'Out of stock'}
+                      </p>
+                    </div>
+                  );
+                })}
               </div>
+            ) : (
+              <p className="mt-2 text-sm text-slate-500">
+                Size-level stock is not available for this product.
+              </p>
             )}
           </section>
 

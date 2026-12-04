@@ -4,6 +4,7 @@ import InventoryReportPage from './pages/InventoryReport.jsx';
 import ProductPage from './pages/Product.jsx';
 import Sidebar from './navbar/Sidebar.jsx';
 import ProductForm from './components/ProductForm.jsx';
+import AuthPage from './pages/AuthPage.jsx';
 import {
   createProduct,
   deleteProduct,
@@ -17,6 +18,7 @@ import {
 } from './api.js';
 
 function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [activePage, setActivePage] = useState('dashboard');
   const [products, setProducts] = useState([]);
   const [currentTime] = useState(() => Date.now());
@@ -84,6 +86,8 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (!isAuthenticated) return undefined;
+
     let cancelled = false;
     Promise.resolve().then(() => {
       if (!cancelled) loadData();
@@ -91,7 +95,7 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [loadData]);
+  }, [isAuthenticated, loadData]);
 
   const openAddForm = () => {
     setEditingProduct(null);
@@ -146,9 +150,17 @@ function App() {
     }
   };
 
+  if (!isAuthenticated) {
+    return <AuthPage onAuthenticated={() => setIsAuthenticated(true)} />;
+  }
+
   return (
     <div className="flex h-dvh min-h-0 overflow-hidden bg-slate-100">
-      <Sidebar initialActiveItem={activePage} onChange={setActivePage} />
+      <Sidebar
+        initialActiveItem={activePage}
+        onChange={setActivePage}
+        onLogout={() => setIsAuthenticated(false)}
+      />
       <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
         {error && (
           <div className="m-4 flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 sm:m-8">

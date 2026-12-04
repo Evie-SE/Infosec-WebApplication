@@ -35,6 +35,8 @@ const splitOldNew = (items) => {
 
 export default function DashboardPage({ products, orders, users, currentTime }) {
   const [salesPeriod, setSalesPeriod] = useState('1 week');
+  const [hoveredSegment, setHoveredSegment] = useState(null);
+  const [lineHoverIndex, setLineHoverIndex] = useState(null);
 
   const [olderOrders, newerOrders] = splitOldNew(orders);
   const [olderUsers, newerUsers] = splitOldNew(users);
@@ -58,14 +60,21 @@ export default function DashboardPage({ products, orders, users, currentTime }) 
   const thisYearSales = salesByYear(currentYear);
   const lastYearSales = salesByYear(currentYear - 1);
   const chartMax = Math.max(0, ...thisYearSales, ...lastYearSales);
+  const chartPoint = (index, value) => ({
+    x: 50 + (index * 660) / 11,
+    y: 158 - (value / (chartMax || 1)) * 124,
+  });
   const salesPath = (values) =>
     values
       .map((value, index) => {
-        const x = 50 + (index * 660) / 11;
-        const y = 158 - (value / (chartMax || 1)) * 124;
+        const { x, y } = chartPoint(index, value);
         return `${index === 0 ? 'M' : 'L'}${x} ${y}`;
       })
       .join(' ');
+  const lineTooltipLeft =
+    lineHoverIndex === null
+      ? 0
+      : Math.min(Math.max((chartPoint(lineHoverIndex, 0).x / 720) * 100, 14), 86);
 
   const stats = [
     {
@@ -102,17 +111,18 @@ export default function DashboardPage({ products, orders, users, currentTime }) 
         : order.status === status.name,
     ).length,
   }));
-  let chartOffset = 0;
-  const chartSegments = orderStatusCounts
+  const orderSegments = orderStatusCounts
     .filter((status) => status.count > 0)
-    .map((status) => {
-      const start = chartOffset;
-      chartOffset += (status.count / orders.length) * 100;
-      return `${status.color} ${start}% ${chartOffset}%`;
+    .map((status, index, list) => {
+      const percent = orders.length ? (status.count / orders.length) * 100 : 0;
+      const offset = list
+        .slice(0, index)
+        .reduce(
+          (total, previous) => total + (orders.length ? (previous.count / orders.length) * 100 : 0),
+          0,
+        );
+      return { ...status, percent, offset };
     });
-  const orderChartBackground = orders.length
-    ? `conic-gradient(${chartSegments.join(', ')})`
-    : 'conic-gradient(#e2e8f0 0% 100%)';
 
   const recentOrders = [...orders]
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
@@ -191,17 +201,17 @@ export default function DashboardPage({ products, orders, users, currentTime }) 
             </div>
             <div className="flex items-center gap-3 text-xs text-slate-500">
               <span className="flex items-center gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
                 {currentYear - 1}
               </span>
               <span className="flex items-center gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 {currentYear}
               </span>
               <span className="rounded-md bg-slate-100 px-2.5 py-1 font-medium">2Y</span>
             </div>
           </div>
-          <div className="h-[230px] w-full">
+          <div className="relative h-[230px] w-full">
             <svg
               viewBox="0 0 720 210"
               role="img"
@@ -231,6 +241,37 @@ export default function DashboardPage({ products, orders, users, currentTime }) 
                 strokeWidth="2"
                 vectorEffect="non-scaling-stroke"
               />
+              {lineHoverIndex !== null && (
+                <>
+                  <line
+                    x1={chartPoint(lineHoverIndex, 0).x}
+                    y1="28"
+                    x2={chartPoint(lineHoverIndex, 0).x}
+                    y2="162"
+                    stroke="#cbd5e1"
+                    strokeDasharray="3 4"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <circle
+                    cx={chartPoint(lineHoverIndex, lastYearSales[lineHoverIndex]).x}
+                    cy={chartPoint(lineHoverIndex, lastYearSales[lineHoverIndex]).y}
+                    r="3.5"
+                    fill="#6258ff"
+                    stroke="#fff"
+                    strokeWidth="1.5"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <circle
+                    cx={chartPoint(lineHoverIndex, thisYearSales[lineHoverIndex]).x}
+                    cy={chartPoint(lineHoverIndex, thisYearSales[lineHoverIndex]).y}
+                    r="3.5"
+                    fill="#16a34a"
+                    stroke="#fff"
+                    strokeWidth="1.5"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </>
+              )}
               {MONTHS.map(
                 (month, index) => (
                   <text
@@ -245,7 +286,47 @@ export default function DashboardPage({ products, orders, users, currentTime }) 
                   </text>
                 ),
               )}
+              {MONTHS.map((month, index) => (
+                <rect
+                  key={`hover-${month}`}
+                  x={chartPoint(index, 0).x - 30}
+                  y="20"
+                  width="60"
+                  height="152"
+                  fill="transparent"
+                  onMouseEnter={() => setLineHoverIndex(index)}
+                  onMouseLeave={() => setLineHoverIndex(null)}
+                />
+              ))}
             </svg>
+            {lineHoverIndex !== null && (
+              <div
+                className="pointer-events-none absolute top-1 z-10 w-36 -translate-x-1/2 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-lg"
+                style={{ left: `${lineTooltipLeft}%` }}
+              >
+                <p className="text-xs font-semibold text-slate-700">{MONTHS[lineHoverIndex]}</p>
+                <div className="mt-1 space-y-0.5">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="flex items-center gap-1.5 text-slate-500">
+                      <span className="h-2 w-2 rounded-sm bg-indigo-500" />
+                      {currentYear - 1}
+                    </span>
+                    <span className="font-medium text-slate-700">
+                      {compactMoney(lastYearSales[lineHoverIndex])}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="flex items-center gap-1.5 text-slate-500">
+                      <span className="h-2 w-2 rounded-sm bg-emerald-500" />
+                      {currentYear}
+                    </span>
+                    <span className="font-medium text-slate-700">
+                      {compactMoney(thisYearSales[lineHoverIndex])}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
           <p className="mt-1 text-xs text-slate-400">Monthly sales from all orders; cancelled orders excluded.</p>
         </div>
@@ -257,23 +338,59 @@ export default function DashboardPage({ products, orders, users, currentTime }) 
           </div>
           <div className="flex min-h-[230px] items-center justify-center">
             <div className="relative h-40 w-40 shrink-0">
-              <div
+              <svg
+                viewBox="0 0 160 160"
                 role="img"
                 aria-label={`Order report: ${orders.length} total orders`}
-                className="absolute inset-0 rounded-full"
-                style={{
-                  background: orderChartBackground,
-                  mask: 'radial-gradient(farthest-side, transparent 66%, #000 67%)',
-                  WebkitMask: 'radial-gradient(farthest-side, transparent 66%, #000 67%)',
-                }}
-              />
+                className="h-full w-full -rotate-90"
+              >
+                {orderSegments.length > 0 ? (
+                  orderSegments.map((segment) => {
+                    const isHovered = hoveredSegment?.name === segment.name;
+                    const visiblePercent = Math.max(segment.percent - 0.6, 0);
+                    return (
+                      <circle
+                        key={segment.name}
+                        cx="80"
+                        cy="80"
+                        r="60"
+                        fill="none"
+                        stroke={segment.color}
+                        strokeWidth={isHovered ? 26 : 22}
+                        pathLength="100"
+                        strokeDasharray={`${visiblePercent} ${100 - visiblePercent}`}
+                        strokeDashoffset={-segment.offset}
+                        className="cursor-pointer transition-[stroke-width] duration-150"
+                        onMouseEnter={() => setHoveredSegment(segment)}
+                        onMouseLeave={() => setHoveredSegment(null)}
+                      />
+                    );
+                  })
+                ) : (
+                  <circle cx="80" cy="80" r="60" fill="none" stroke="#e2e8f0" strokeWidth="22" />
+                )}
+              </svg>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-xl font-bold text-slate-800">{orders.length.toLocaleString()}</span>
                 <span className="text-xs text-slate-400">total orders</span>
               </div>
+              {hoveredSegment && (
+                <div className="pointer-events-none absolute left-1/2 top-0 z-10 w-32 -translate-x-1/2 -translate-y-[110%] rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-left shadow-lg">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="h-2 w-2 rounded-sm"
+                      style={{ backgroundColor: hoveredSegment.color }}
+                    />
+                    <span className="text-xs font-semibold text-slate-700">{hoveredSegment.name}</span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {hoveredSegment.percent.toFixed(1)}% · {hoveredSegment.count} orders
+                  </p>
+                </div>
+              )}
             </div>
           </div>
-          <p className="text-xs text-slate-400">Order status distribution from the API.</p>
+          <p className="text-xs text-slate-400"></p>
         </div>
       </section>
 

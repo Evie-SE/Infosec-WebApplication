@@ -14,7 +14,7 @@ const primaryNav = [
 ];
 
 
-export default function Sidebar({ initialActiveItem = 'dashboard', onChange }) {
+export default function Sidebar({ initialActiveItem = 'dashboard', onChange, onLogout }) {
   const [activeItem, setActiveItem] = useState(initialActiveItem);
 
   const handleItemClick = (itemId) => {

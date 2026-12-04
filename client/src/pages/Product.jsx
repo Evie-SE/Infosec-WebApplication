@@ -103,9 +103,14 @@ export default function ProductPage({ products, onAddProduct, onEditProduct }) {
   const [listView, setListView] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
 
+  const availableProducts = useMemo(
+    () => products.filter((product) => Number(product.stock) > 0),
+    [products],
+  );
+
   const filteredProducts = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
-    const result = products.filter((product) => {
+    const result = availableProducts.filter((product) => {
       const matchesSearch = `${product.name} ${product.brand} Sneakers`.toLowerCase().includes(query);
       return matchesSearch && (!category || category === 'Sneakers') && (!brand || product.brand === brand);
     });
@@ -114,7 +119,7 @@ export default function ProductPage({ products, onAddProduct, onEditProduct }) {
     if (sortOrder === 'Price: low to high') return [...result].sort((a, b) => a.price - b.price);
     if (sortOrder === 'Price: high to low') return [...result].sort((a, b) => b.price - a.price);
     return result;
-  }, [brand, category, products, searchTerm, sortOrder]);
+  }, [availableProducts, brand, category, searchTerm, sortOrder]);
 
   return (
     <div className="min-h-full bg-slate-50/50 p-4 font-sans text-slate-800 sm:p-8">
@@ -124,7 +129,7 @@ export default function ProductPage({ products, onAddProduct, onEditProduct }) {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-5">
           <div className="flex items-center gap-3">
             <h2 className="section-heading text-xl">Products</h2>
-            <span className="rounded-md bg-[#f04a2c] px-2 py-0.5 text-sm font-semibold leading-5 text-white">{products.length}</span>
+            <span className="rounded-md bg-[#f04a2c] px-2 py-0.5 text-sm font-semibold leading-5 text-white">{availableProducts.length}</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50">
@@ -163,7 +168,7 @@ export default function ProductPage({ products, onAddProduct, onEditProduct }) {
             <FilterSelect
               label="Brand"
               value={brand}
-              options={[...new Set(products.map((product) => product.brand))]}
+              options={[...new Set(availableProducts.map((product) => product.brand))]}
               onChange={setBrand}
             />
             <FilterSelect
