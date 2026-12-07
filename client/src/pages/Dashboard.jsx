@@ -69,14 +69,11 @@ const describeDonutArc = (cx, cy, outerR, innerR, startAngle, endAngle) => {
   ].join(' ');
 };
 
-export default function DashboardPage({ products, orders, users, currentTime, onViewProducts }) {
+export default function DashboardPage({ products, orders, users, currentTime, onViewProducts, user }) {
   const [salesPeriod, setSalesPeriod] = useState('1 week');
-<<<<<<< HEAD
-  const [hoveredSegment, setHoveredSegment] = useState(null);
+  const firstName = (user?.profile?.displayName || user?.username || user?.email || 'there').trim().split(/\s+/)[0];
   const [lineHoverIndex, setLineHoverIndex] = useState(null);
-=======
   const [hoveredOrderStatus, setHoveredOrderStatus] = useState(null);
->>>>>>> 9f4e3e7 (refactor)
 
   const [olderOrders, newerOrders] = splitOldNew(orders);
   const [olderUsers, newerUsers] = splitOldNew(users);
@@ -99,30 +96,18 @@ export default function DashboardPage({ products, orders, users, currentTime, on
   };
   const thisYearSales = salesByYear(currentYear);
   const lastYearSales = salesByYear(currentYear - 1);
-<<<<<<< HEAD
-  const chartMax = Math.max(0, ...thisYearSales, ...lastYearSales);
-  const chartPoint = (index, value) => ({
-    x: 50 + (index * 660) / 11,
-    y: 158 - (value / (chartMax || 1)) * 124,
-  });
+  const chartMax = Math.max(1, ...thisYearSales, ...lastYearSales);
+  const chartX = (index) => 50 + (index * 660) / 11;
+  const chartY = (value) => 158 - (value / chartMax) * 124;
+  const chartPoint = (index, value) => ({ x: chartX(index), y: chartY(value) });
   const salesPath = (values) =>
     values
-      .map((value, index) => {
-        const { x, y } = chartPoint(index, value);
-        return `${index === 0 ? 'M' : 'L'}${x} ${y}`;
-      })
+      .map((value, index) => `${index === 0 ? 'M' : 'L'}${chartX(index)} ${chartY(value)}`)
       .join(' ');
   const lineTooltipLeft =
     lineHoverIndex === null
       ? 0
       : Math.min(Math.max((chartPoint(lineHoverIndex, 0).x / 720) * 100, 14), 86);
-=======
-  const chartMax = Math.max(1, ...thisYearSales, ...lastYearSales);
-  const chartY = (value) => 158 - (value / chartMax) * 124;
-  const chartX = (index) => 50 + (index * 660) / 11;
-  const salesPath = (values) =>
-    values.map((value, index) => `${index === 0 ? 'M' : 'L'}${chartX(index)} ${chartY(value)}`).join(' ');
->>>>>>> 9f4e3e7 (refactor)
 
   const stats = [
     {
@@ -155,27 +140,13 @@ export default function DashboardPage({ products, orders, users, currentTime, on
     ...status,
     count: orders.filter((order) => order.status === status.name).length,
   }));
-<<<<<<< HEAD
-  const orderSegments = orderStatusCounts
-    .filter((status) => status.count > 0)
-    .map((status, index, list) => {
-      const percent = orders.length ? (status.count / orders.length) * 100 : 0;
-      const offset = list
-        .slice(0, index)
-        .reduce(
-          (total, previous) => total + (orders.length ? (previous.count / orders.length) * 100 : 0),
-          0,
-        );
-      return { ...status, percent, offset };
-    });
-=======
   const totalOrders = orders.length;
   const chartStatuses = orderStatusCounts.filter((status) => status.count > 0);
-  let chartAngle = 0;
-  const chartArcs = chartStatuses.map((status) => {
-    const startAngle = chartAngle;
+  const chartArcs = chartStatuses.map((status, index) => {
+    const startAngle = chartStatuses
+      .slice(0, index)
+      .reduce((angle, previous) => angle + (previous.count / totalOrders) * 360, 0);
     const sweep = (status.count / totalOrders) * 360;
-    chartAngle += sweep;
     return {
       ...status,
       percent: totalOrders ? ((status.count / totalOrders) * 100).toFixed(1) : '0.0',
@@ -183,7 +154,6 @@ export default function DashboardPage({ products, orders, users, currentTime, on
     };
   });
   const hoveredStatus = chartArcs.find((status) => status.name === hoveredOrderStatus) || null;
->>>>>>> 9f4e3e7 (refactor)
 
   const recentOrders = [...orders]
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
@@ -227,7 +197,7 @@ export default function DashboardPage({ products, orders, users, currentTime, on
     <div className="min-h-full bg-slate-50/50 p-4 font-sans text-slate-800 sm:p-8">
       {/* Top Header */}
       <div className="mb-8">
-        <h1 className="page-heading">Welcome, Jeriana</h1>
+        <h1 className="page-heading">Welcome, {firstName}</h1>
         <p className="page-date">{TODAY}</p>
       </div>
 
@@ -262,17 +232,12 @@ export default function DashboardPage({ products, orders, users, currentTime, on
             </div>
             <div className="flex items-center gap-3 text-xs text-slate-500">
               <span className="flex items-center gap-1">
-<<<<<<< HEAD
                 <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
                 {currentYear - 1}
               </span>
               <span className="flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 {currentYear}
-=======
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                {currentYear - 0}
->>>>>>> 9f4e3e7 (refactor)
               </span>
             
               <span className="rounded-md bg-slate-100 px-2.5 py-1 font-medium">2Y</span>
@@ -312,7 +277,16 @@ export default function DashboardPage({ products, orders, users, currentTime, on
                 strokeLinejoin="round"
                 vectorEffect="non-scaling-stroke"
               />
-<<<<<<< HEAD
+              {lastYearSales.map((value, index) => (
+                <circle key={`last-${index}`} cx={chartX(index)} cy={chartY(value)} r="3" fill="#6258ff">
+                  <title>{`${MONTHS[index]} ${currentYear - 1}: ${money(value)}`}</title>
+                </circle>
+              ))}
+              {thisYearSales.map((value, index) => (
+                <circle key={`this-${index}`} cx={chartX(index)} cy={chartY(value)} r="3" fill="#16a34a">
+                  <title>{`${MONTHS[index]} ${currentYear}: ${money(value)}`}</title>
+                </circle>
+              ))}
               {lineHoverIndex !== null && (
                 <>
                   <line
@@ -344,18 +318,6 @@ export default function DashboardPage({ products, orders, users, currentTime, on
                   />
                 </>
               )}
-=======
-              {lastYearSales.map((value, index) => (
-                <circle key={`last-${index}`} cx={chartX(index)} cy={chartY(value)} r="3" fill="#6258ff">
-                  <title>{`${MONTHS[index]} ${currentYear - 1}: ${money(value)}`}</title>
-                </circle>
-              ))}
-              {thisYearSales.map((value, index) => (
-                <circle key={`this-${index}`} cx={chartX(index)} cy={chartY(value)} r="3" fill="#16a34a">
-                  <title>{`${MONTHS[index]} ${currentYear}: ${money(value)}`}</title>
-                </circle>
-              ))}
->>>>>>> 9f4e3e7 (refactor)
               {MONTHS.map(
                 (month, index) => (
                   <text
@@ -425,40 +387,6 @@ export default function DashboardPage({ products, orders, users, currentTime, on
               <svg
                 viewBox="0 0 160 160"
                 role="img"
-<<<<<<< HEAD
-                aria-label={`Order report: ${orders.length} total orders`}
-                className="h-full w-full -rotate-90"
-              >
-                {orderSegments.length > 0 ? (
-                  orderSegments.map((segment) => {
-                    const isHovered = hoveredSegment?.name === segment.name;
-                    const visiblePercent = Math.max(segment.percent - 0.6, 0);
-                    return (
-                      <circle
-                        key={segment.name}
-                        cx="80"
-                        cy="80"
-                        r="60"
-                        fill="none"
-                        stroke={segment.color}
-                        strokeWidth={isHovered ? 26 : 22}
-                        pathLength="100"
-                        strokeDasharray={`${visiblePercent} ${100 - visiblePercent}`}
-                        strokeDashoffset={-segment.offset}
-                        className="cursor-pointer transition-[stroke-width] duration-150"
-                        onMouseEnter={() => setHoveredSegment(segment)}
-                        onMouseLeave={() => setHoveredSegment(null)}
-                      />
-                    );
-                  })
-                ) : (
-                  <circle cx="80" cy="80" r="60" fill="none" stroke="#e2e8f0" strokeWidth="22" />
-                )}
-              </svg>
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-xl font-bold text-slate-800">{orders.length.toLocaleString()}</span>
-                <span className="text-xs text-slate-400">total orders</span>
-=======
                 aria-label={`Order report: ${totalOrders} total orders`}
                 className="h-full w-full"
               >
@@ -494,29 +422,10 @@ export default function DashboardPage({ products, orders, users, currentTime, on
                     <span className="text-xs text-slate-400">total orders</span>
                   </>
                 )}
->>>>>>> 9f4e3e7 (refactor)
               </div>
-              {hoveredSegment && (
-                <div className="pointer-events-none absolute left-1/2 top-0 z-10 w-32 -translate-x-1/2 -translate-y-[110%] rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-left shadow-lg">
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className="h-2 w-2 rounded-sm"
-                      style={{ backgroundColor: hoveredSegment.color }}
-                    />
-                    <span className="text-xs font-semibold text-slate-700">{hoveredSegment.name}</span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {hoveredSegment.percent.toFixed(1)}% · {hoveredSegment.count} orders
-                  </p>
-                </div>
-              )}
             </div>
           </div>
-<<<<<<< HEAD
-          <p className="text-xs text-slate-400"></p>
-=======
           <p className="text-xs text-slate-400">Hover a chart segment to see status and percentage.</p>
->>>>>>> 9f4e3e7 (refactor)
         </div>
       </section>
 

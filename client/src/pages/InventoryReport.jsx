@@ -66,7 +66,7 @@ function downloadReport(products) {
   URL.revokeObjectURL(url);
 }
 
-export default function InventoryReportPage({ products, onDeleteProducts }) {
+export default function InventoryReportPage({ products, onDeleteProducts, onRestockProduct }) {
   const [activeTab, setActiveTab] = useState('products');
   const [search, setSearch] = useState('');
   const [period, setPeriod] = useState('1 year');
@@ -77,6 +77,8 @@ export default function InventoryReportPage({ products, onDeleteProducts }) {
   const [selectedIds, setSelectedIds] = useState([]);
   const [expandedId, setExpandedId] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [restockAmounts, setRestockAmounts] = useState({});
+  const [restockingId, setRestockingId] = useState(null);
 
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -118,6 +120,18 @@ export default function InventoryReportPage({ products, onDeleteProducts }) {
       setExpandedId(null);
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleRestock = async (product) => {
+    const amount = Number(restockAmounts[product.id]);
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    setRestockingId(product.id);
+    try {
+      await onRestockProduct(product, amount);
+      setRestockAmounts((current) => ({ ...current, [product.id]: '' }));
+    } finally {
+      setRestockingId(null);
     }
   };
 
@@ -296,8 +310,32 @@ export default function InventoryReportPage({ products, onDeleteProducts }) {
                       {expanded && (
                         <tr className="border-b border-slate-100 bg-slate-50">
                           <td colSpan={10} className="px-12 py-3 text-xs text-slate-600">
-                            SKU: {product.sku} <span className="mx-3 text-slate-300">|</span>
-                            Available after incoming shipment: {product.stock + product.incoming} pairs
+                            <div className="flex flex-wrap items-center gap-3">
+                              <span>SKU: {product.sku}</span>
+                              <span className="text-slate-300">|</span>
+                              <span>Available after incoming shipment: {product.stock + product.incoming} pairs</span>
+                              <span className="text-slate-300">|</span>
+                              <label className="flex items-center gap-2">
+                                <span className="font-medium text-slate-700">Add stock</span>
+                                <input
+                                  type="number"
+                                  min="1"
+                                  step="1"
+                                  value={restockAmounts[product.id] ?? ''}
+                                  onChange={(e) => setRestockAmounts((current) => ({ ...current, [product.id]: e.target.value }))}
+                                  placeholder="Qty"
+                                  className="h-8 w-20 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:ring-2 focus:ring-slate-300"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => handleRestock(product)}
+                                  disabled={restockingId === product.id || !(Number(restockAmounts[product.id]) > 0)}
+                                  className="inline-flex h-8 items-center rounded-lg bg-slate-900 px-3 text-xs font-medium text-white hover:bg-slate-700 disabled:opacity-50"
+                                >
+                                  {restockingId === product.id ? 'Adding…' : 'Add'}
+                                </button>
+                              </label>
+                            </div>
                           </td>
                         </tr>
                       )}

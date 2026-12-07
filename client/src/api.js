@@ -9,6 +9,7 @@ async function request(path, options = {}) {
 
   try {
     response = await fetch(`${API_URL}${path}`, {
+      credentials: 'include',
       ...options,
       headers: {
         'Content-Type': 'application/json',
@@ -22,7 +23,9 @@ async function request(path, options = {}) {
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(data?.errorMessage || data?.message || `Request failed (${response.status})`);
+    const error = new Error(data?.errorMessage || data?.message || `Request failed (${response.status})`);
+    error.status = response.status;
+    throw error;
   }
 
   return data;
@@ -86,6 +89,17 @@ export const createBrand = (payload) => request('/brand', { method: 'POST', body
 export const createCategory = (payload) => request('/category', { method: 'POST', body: JSON.stringify(payload) });
 export const getOrders = () => getList('/orders');
 export const getUsers = () => getList('/users');
+
+export const register = (payload) =>
+  request('/auth/register', { method: 'POST', body: JSON.stringify(payload) });
+
+export const login = (payload) =>
+  request('/auth/login', { method: 'POST', body: JSON.stringify(payload) });
+
+export const logout = () =>
+  request('/auth/logout', { method: 'POST' });
+
+export const getCurrentUser = () => request('/auth/me');
 
 export const createProduct = (payload) =>
   request('/product', { method: 'POST', body: JSON.stringify(payload) });

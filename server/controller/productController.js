@@ -10,20 +10,24 @@ function withDetails(query) {
     .populate("postedBy", POSTER_FIELDS);
 }
 
-async function assignPosters(products) {
-  const staff = await User.find({ role: "staff" }).select("_id");
-  if (!staff.length) return products;
-
+async function assignPosters(products, posterId) {
+  let fallbackStaff = null;
+  if (!posterId) {
+    fallbackStaff = await User.find({ role: "staff" }).select("_id");
+  }
   let index = await Product.countDocuments({ postedBy: { $exists: true } });
-  return products.map((product) =>
-    product.postedBy ? product : { ...product, postedBy: staff[index++ % staff.length]._id },
-  );
+  return products.map((product) => {
+    if (product.postedBy) return product;
+    if (posterId) return { ...product, postedBy: posterId };
+    if (!fallbackStaff?.length) return product;
+    return { ...product, postedBy: fallbackStaff[index++ % fallbackStaff.length]._id };
+  });
 }
 
 // CREATE: Single or Bulk Product(s)
 export const createProduct = async (req, res) => {
   try {
-    const payloads = await assignPosters(Array.isArray(req.body) ? req.body : [req.body]);
+    const payloads = await assignPosters(Array.isArray(req.body) ? req.body : [req.body], req.session?.userId);
 
     if (Array.isArray(req.body)) {
       const savedProducts = await Product.insertMany(payloads, { runValidators: true });
