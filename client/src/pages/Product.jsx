@@ -39,6 +39,7 @@ function FilterSelect({ label, value, options, onChange }) {
 }
 
 function ProductCard({ product, listView, onViewProduct }) {
+  const inStock = Number(product.stock) > 0;
   return (
     <article
       className={`surface-card group overflow-hidden transition-shadow hover:shadow-md ${
@@ -65,13 +66,14 @@ function ProductCard({ product, listView, onViewProduct }) {
             <span className="text-lg font-semibold leading-6 text-slate-800">${product.price}</span>
             <span className="text-xs text-slate-400 line-through">${product.originalPrice}</span>
           </div>
-          <span aria-label="In stock" className={`h-1.5 w-1.5 shrink-0 rounded-full ${product.color}`} />
+          <span aria-label={inStock ? 'In stock' : 'Out of stock'} className={`h-1.5 w-1.5 shrink-0 rounded-full ${inStock ? 'bg-emerald-500' : 'bg-rose-400'}`} />
         </div>
         <h2 className="text-sm font-medium leading-5 text-slate-800">{product.name}</h2>
         <div className="relative mt-1.5 min-h-8 pr-24 text-xs leading-4 text-slate-500">
           <div className="space-y-0.5">
             <p>Category: {product.category}</p>
             <p>Brand: {product.brand}</p>
+            <p className={inStock ? '' : 'text-rose-600'}>Stock: {product.stock}</p>
           </div>
           <button
             type="button"
@@ -83,6 +85,22 @@ function ProductCard({ product, listView, onViewProduct }) {
             <ArrowRight aria-hidden="true" className="h-3 w-3" />
           </button>
         </div>
+        {product.sizes?.length > 0 && (
+          <div className="mt-2">
+            <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-slate-400">Stock by size</p>
+            <div className="flex flex-wrap gap-1">
+              {product.sizes.map(({ size, stock }) => (
+                <span
+                  key={size}
+                  className={`rounded-md px-1.5 py-0.5 text-[10px] ${Number(stock) > 0 ? 'bg-slate-100 text-slate-600' : 'bg-rose-50 text-rose-500'}`}
+                  title={`US ${size}: ${stock} in stock`}
+                >
+                  {size}: {stock}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="mt-auto flex items-center justify-between gap-2 pt-2 text-xs text-slate-500">
           <span className="flex min-w-0 items-center gap-1.5">
             <img src={product.avatar} alt="" className="h-5 w-5 shrink-0 rounded-full object-cover" />
@@ -111,8 +129,8 @@ export default function ProductPage({ products, onAddProduct, onEditProduct }) {
   const filteredProducts = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
     const result = availableProducts.filter((product) => {
-      const matchesSearch = `${product.name} ${product.brand} Sneakers`.toLowerCase().includes(query);
-      return matchesSearch && (!category || category === 'Sneakers') && (!brand || product.brand === brand);
+      const matchesSearch = `${product.name} ${product.brand} ${product.category}`.toLowerCase().includes(query);
+      return matchesSearch && (!category || product.category === category) && (!brand || product.brand === brand);
     });
 
     if (sortOrder === 'Popular') return [...result].sort((a, b) => b.sold - a.sold);
@@ -164,7 +182,12 @@ export default function ProductPage({ products, onAddProduct, onEditProduct }) {
             />
           </label>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <FilterSelect label="Category" value={category} options={['Sneakers']} onChange={setCategory} />
+            <FilterSelect
+              label="Category"
+              value={category}
+              options={[...new Set(products.map((product) => product.category).filter(Boolean))]}
+              onChange={setCategory}
+            />
             <FilterSelect
               label="Brand"
               value={brand}

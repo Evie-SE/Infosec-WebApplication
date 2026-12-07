@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { AlertCircle, Eye, EyeOff, LogIn, UserRoundPlus } from 'lucide-react';
-
-const ORGANIZATION_EMAIL_DOMAIN = 'solelab.ph';
+import { login, register } from '../api.js';
 
 const PASSWORD_RULES = [
   { test: (value) => value.length >= 8, label: 'at least 8 characters' },
@@ -22,6 +21,7 @@ export default function AuthPage({ onAuthenticated }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const isSignUp = mode === 'signup';
 
   const switchMode = (nextMode) => {
@@ -31,35 +31,45 @@ export default function AuthPage({ onAuthenticated }) {
     setShowConfirmPassword(false);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
+    const email = String(formData.get('email') || '').trim().toLowerCase();
+    const password = String(formData.get('password') || '');
+    setMessage('');
 
     if (isSignUp) {
-      const passwordError = getPasswordError(String(formData.get('password') || ''));
+      const username = String(formData.get('username') || '').trim();
+      const passwordError = getPasswordError(password);
       if (passwordError) {
         setMessage(passwordError);
         return;
       }
-
-      if (formData.get('password') !== formData.get('confirmPassword')) {
+      if (password !== formData.get('confirmPassword')) {
         setMessage('Passwords do not match.');
         return;
       }
-    } else {
-      const email = String(formData.get('email') || '').trim().toLowerCase();
-      const password = String(formData.get('password') || '');
-      const isOrganizationEmail =
-        email.endsWith(`@${ORGANIZATION_EMAIL_DOMAIN}`) &&
-        email.length > ORGANIZATION_EMAIL_DOMAIN.length + 1;
-
-      if (!isOrganizationEmail || !password) {
-        setMessage('Incorrect email or password.');
-        return;
+      setSubmitting(true);
+      try {
+        const user = await register({ username, email, password });
+        onAuthenticated(user);
+      } catch (error) {
+        setMessage(error.message || 'Could not create account.');
+      } finally {
+        setSubmitting(false);
       }
+      return;
     }
 
-    onAuthenticated();
+    setSubmitting(true);
+    try {
+      const user = await login({ email, password });
+      onAuthenticated(user);
+    } catch (error) {
+      setMessage(error.status === 401 ? 'Incorrect email or password.' : (error.message || 'Could not log in.'));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -108,7 +118,7 @@ export default function AuthPage({ onAuthenticated }) {
             </div>
 
             <form className="flex flex-col gap-[15px]" onSubmit={handleSubmit}>
-              {isSignUp ? (
+              {isSignUp && (
                 <label className="flex min-w-0 flex-col gap-[6px] text-xs leading-[17px] text-[#202b2f]">
                   <span>Username</span>
                   <input
@@ -121,19 +131,18 @@ export default function AuthPage({ onAuthenticated }) {
                     className="h-9 w-full rounded-lg border border-[#d4e0e6] bg-white px-[10px] text-xs leading-[18px] text-[#202b2f] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-[#71838d] focus:border-[#9ab6c2] focus:shadow-[0_0_0_3px_rgb(154_182_194_/_19%)]"
                   />
                 </label>
-              ) : (
-                <label className="flex min-w-0 flex-col gap-[6px] text-xs leading-[17px] text-[#202b2f]">
-                  <span>Email address</span>
-                  <input
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="Enter your email address"
-                    required
-                    className="h-9 w-full rounded-lg border border-[#d4e0e6] bg-white px-[10px] text-xs leading-[18px] text-[#202b2f] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-[#71838d] focus:border-[#9ab6c2] focus:shadow-[0_0_0_3px_rgb(154_182_194_/_19%)]"
-                  />
-                </label>
               )}
+              <label className="flex min-w-0 flex-col gap-[6px] text-xs leading-[17px] text-[#202b2f]">
+                <span>Email address</span>
+                <input
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="Enter your email address"
+                  required
+                  className="h-9 w-full rounded-lg border border-[#d4e0e6] bg-white px-[10px] text-xs leading-[18px] text-[#202b2f] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-[#71838d] focus:border-[#9ab6c2] focus:shadow-[0_0_0_3px_rgb(154_182_194_/_19%)]"
+                />
+              </label>
 
               <label className="flex min-w-0 flex-col gap-[6px] text-xs leading-[17px] text-[#202b2f]">
                 <span className="flex items-center justify-between gap-2">
@@ -218,10 +227,11 @@ export default function AuthPage({ onAuthenticated }) {
               )}
 
               <button
-                className="mt-px flex min-h-[39px] items-center justify-center rounded-[9px] border-0 bg-[#202a2d] text-[13px] leading-[19px] text-white transition-[background-color,transform] duration-150 hover:bg-[#111a1d] active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6f9aaa]"
+                className="mt-px flex min-h-[39px] items-center justify-center rounded-[9px] border-0 bg-[#202a2d] text-[13px] leading-[19px] text-white transition-[background-color,transform] duration-150 hover:bg-[#111a1d] active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6f9aaa] disabled:opacity-60"
                 type="submit"
+                disabled={submitting}
               >
-                {isSignUp ? 'Create an account' : 'Log In'}
+                {submitting ? 'Please wait…' : isSignUp ? 'Create an account' : 'Log In'}
               </button>
             </form>
           </div>

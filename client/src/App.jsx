@@ -10,15 +10,18 @@ import {
   deleteProduct,
   getBrands,
   getCategories,
+  getCurrentUser,
   getOrders,
   getProducts,
   getUsers,
+  logout,
   normalizeProduct,
   updateProduct,
 } from './api.js';
 
 function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authUser, setAuthUser] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [activePage, setActivePage] = useState('dashboard');
   const [products, setProducts] = useState([]);
   const [currentTime] = useState(() => Date.now());
@@ -26,11 +29,20 @@ function App() {
   const [categories, setCategories] = useState([]);
   const [orders, setOrders] = useState([]);
   const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    getCurrentUser()
+      .then((user) => { if (!cancelled) setAuthUser(user); })
+      .catch(() => { if (!cancelled) setAuthUser(null); })
+      .finally(() => { if (!cancelled) setAuthChecked(true); });
+    return () => { cancelled = true; };
+  }, []);
 
   const productsWithSales = useMemo(() => {
     const salesByProduct = new Map();
@@ -79,23 +91,22 @@ function App() {
       setOrders(orderList);
       setUsers(userList);
     } catch (loadError) {
-      setError(loadError.message);
+      if (loadError.status === 401) {
+        setAuthUser(null);
+      } else {
+        setError(loadError.message);
+      }
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (!isAuthenticated) return undefined;
-
+    if (!authUser) return undefined;
     let cancelled = false;
-    Promise.resolve().then(() => {
-      if (!cancelled) loadData();
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [isAuthenticated, loadData]);
+    Promise.resolve().then(() => { if (!cancelled) loadData(); });
+    return () => { cancelled = true; };
+  }, [authUser, loadData]);
 
   const openAddForm = () => {
     setEditingProduct(null);
@@ -135,7 +146,6 @@ function App() {
     const targets = products.filter((product) => ids.includes(product.id));
     setError('');
     const results = await Promise.allSettled(targets.map((product) => deleteProduct(product.name)));
-
     const removedIds = new Set();
     results.forEach((result, index) => {
       if (result.status === 'fulfilled') {
@@ -144,14 +154,40 @@ function App() {
         setError(result.reason.message);
       }
     });
-
     if (removedIds.size) {
       setProducts((current) => current.filter((product) => !removedIds.has(product.id)));
     }
   };
 
-  if (!isAuthenticated) {
-    return <AuthPage onAuthenticated={() => setIsAuthenticated(true)} />;
+  const handleRestockProduct = async (product, amount) => {
+    setError('');
+    try {
+      const updated = await updateProduct(product.name, { stock: (Number(product.stock) || 0) + amount });
+      const normalized = normalizeProduct(updated);
+      setProducts((current) => current.map((item) => (item.id === product.id ? normalized : item)));
+    } catch (restockError) {
+      setError(restockError.message);
+      throw restockError;
+    }
+  };
+
+  const handleLogout = async () => {
+    try { await logout(); } catch { /* clear local session regardless */ }
+    setAuthUser(null);
+    setProducts([]);
+    setOrders([]);
+    setUsers([]);
+    setBrands([]);
+    setCategories([]);
+    setActivePage('dashboard');
+  };
+
+  if (!authChecked) {
+    return <div className="grid min-h-[100dvh] place-items-center bg-slate-100 text-sm text-slate-500">Loading…</div>;
+  }
+
+  if (!authUser) {
+    return <AuthPage onAuthenticated={(user) => setAuthUser(user)} />;
   }
 
   return (
@@ -159,7 +195,8 @@ function App() {
       <Sidebar
         initialActiveItem={activePage}
         onChange={setActivePage}
-        onLogout={() => setIsAuthenticated(false)}
+        onLogout={handleLogout}
+        user={authUser}
       />
       <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
         {error && (
@@ -179,9 +216,20 @@ function App() {
         ) : activePage === 'products' ? (
           <ProductPage products={productsWithSales} onAddProduct={openAddForm} onEditProduct={openEditForm} />
         ) : activePage === 'inventory-report' ? (
-          <InventoryReportPage products={productsWithSales} onDeleteProducts={handleDeleteProducts} />
+          <InventoryReportPage
+            products={productsWithSales}
+            onDeleteProducts={handleDeleteProducts}
+            onRestockProduct={handleRestockProduct}
+          />
         ) : (
-          <Dashboard products={productsWithSales} orders={orders} users={users} currentTime={currentTime} />
+          <Dashboard
+            products={productsWithSales}
+            orders={orders}
+            users={users}
+            currentTime={currentTime}
+            user={authUser}
+            onViewProducts={() => setActivePage('products')}
+          />
         )}
       </div>
       {formOpen && (
