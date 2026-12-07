@@ -30,9 +30,9 @@ export default function Sidebar({ initialActiveItem = 'dashboard', onChange, onL
           {/* Brand Header */}
           <div className="relative flex items-center pt-1">
             <img
-              src="/shoes-store-logo.png"
+              src="/shoes-store-logo.svg"
               alt="Shoes Store"
-              className="mb-5 ml-6 h-[40px] w-[150px] object-contain"
+              className=" ml-6 h-[70px] w-[150px] object-contain"
             />
 
             <button className="absolute right-0 top-1 text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-md">
