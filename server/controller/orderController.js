@@ -1,12 +1,12 @@
 import Order from "../model/orderModel.js";
 
-// CREATE Order
+
 export const createOrder = async (req, res) => {
   try {
     const newOrder = new Order(req.body);
     const savedOrder = await newOrder.save();
     
-    // Populate customer and product details for the response
+   
     const populatedOrder = await Order.findById(savedOrder._id)
       .populate("customer", "username email profile")
       .populate("items.product", "name price");
@@ -17,7 +17,7 @@ export const createOrder = async (req, res) => {
   }
 };
 
-// GET All Orders (supports dashboard order reporting & sales trends)
+
 export const getAllOrders = async (req, res) => {
   try {
     const orders = await Order.find()

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertCircle, Eye, EyeOff, LogIn, UserRoundPlus } from 'lucide-react';
 import { login, register } from '../api.js';
+import logo from '../assets/logo-transparent.png';
 
 const PASSWORD_RULES = [
   { test: (value) => value.length >= 8, label: 'at least 8 characters' },
@@ -75,8 +76,11 @@ export default function AuthPage({ onAuthenticated }) {
   return (
     <main className="grid min-h-[100dvh] overflow-y-auto place-items-center bg-[#e1edf1] bg-[image:linear-gradient(rgb(192_213_221_/_38%)_1px,transparent_1px),linear-gradient(90deg,rgb(192_213_221_/_38%)_1px,transparent_1px)] bg-[size:68px_68px] px-5 py-8 font-sans text-[#202b2f] max-[420px]:px-4 max-[420px]:py-6">
       <div className="flex w-full max-w-[376px] flex-col items-center ">
-        <img className="block h-[110px] w-[150px] object-contain" src="/shoes-store-logo.svg" alt="Sole Lab" />
-
+        <img
+          src={logo}
+          alt="Sole Labs"
+          className="mb-10 h-auto w-[220px] object-contain"
+        />
         <section
           className="w-full overflow-hidden rounded-[17px] border border-[#d5e0e5] bg-white shadow-[0_1px_2px_rgb(22_45_54_/_3%)]"
           aria-label={isSignUp ? 'Create an account' : 'Log in'}

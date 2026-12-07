@@ -1,6 +1,6 @@
 import Brand from "../model/brandModel.js";
 
-// CREATE Brand
+
 export const createBrand = async (req, res) => {
   try {
     const newBrand = new Brand(req.body);
@@ -11,7 +11,7 @@ export const createBrand = async (req, res) => {
   }
 };
 
-// GET All Brands
+
 export const getAllBrands = async (req, res) => {
   try {
     const brands = await Brand.find();

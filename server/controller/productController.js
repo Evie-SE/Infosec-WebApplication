@@ -24,7 +24,7 @@ async function assignPosters(products, posterId) {
   });
 }
 
-// CREATE: Single or Bulk Product(s)
+
 export const createProduct = async (req, res) => {
   try {
     const payloads = await assignPosters(Array.isArray(req.body) ? req.body : [req.body], req.session?.userId);
@@ -48,7 +48,7 @@ export const createProduct = async (req, res) => {
   }
 };
 
-// READ (All): Get all products with brand, category and posting staff info
+
 export const getAllProducts = async (req, res) => {
   try {
     const products = await withDetails(Product.find());
@@ -76,7 +76,6 @@ export const getProductByName = async (req, res) => {
   }
 };
 
-// UPDATE (by Name): Update product by its name
 export const updateProductByName = async (req, res) => {
   try {
     const productName = decodeURIComponent(req.params.name);
@@ -97,7 +96,7 @@ export const updateProductByName = async (req, res) => {
   }
 };
 
-// DELETE (by Name): Delete product by its name
+
 export const deleteProductByName = async (req, res) => {
   try {
     const productName = decodeURIComponent(req.params.name);

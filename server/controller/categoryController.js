@@ -1,6 +1,6 @@
 import Category from "../model/categoryModel.js";
 
-// CREATE Category
+
 export const createCategory = async (req, res) => {
   try {
     const newCategory = new Category(req.body);
@@ -11,7 +11,7 @@ export const createCategory = async (req, res) => {
   }
 };
 
-// GET All Categories
+
 export const getAllCategories = async (req, res) => {
   try {
     const categories = await Category.find();
